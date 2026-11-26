@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hindi Toon AI Studio</title>
+<style>
+:root{--bg:#090b16;--panel:#13172a;--line:#292e4d;--muted:#a8aecb;--text:#f6f5ff;--a:#9a6bff;--b:#35c7ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#25204a 0,#090b16 40%);color:var(--text);font:15px Inter,system-ui,Arial}
+header{padding:22px max(5vw,20px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:sticky;top:0;background:#0b0d1bea;backdrop-filter:blur(14px);z-index:3}
+.logo{font-size:20px;font-weight:900;letter-spacing:.5px}.logo span{color:#b99aff}.badge{border:1px solid #57468b;color:#d6c5ff;padding:7px 12px;border-radius:30px;font-size:12px}
+main{max-width:1180px;margin:35px auto;padding:0 20px}.hero{margin-bottom:25px}.hero h1{font-size:clamp(28px,5vw,46px);margin:0 0 8px}.hero p{color:var(--muted);margin:0}
+.grid{display:grid;grid-template-columns:350px 1fr;gap:20px}.card{background:linear-gradient(145deg,#171b31,#101426);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 15px 45px #0004}
+h2{font-size:18px;margin:0 0 16px}label{display:block;color:#c7cbe0;font-size:13px;margin:14px 0 7px}
+input,select,textarea{width:100%;background:#0b1020;color:white;border:1px solid #343b60;border-radius:11px;padding:12px;font:inherit;outline:none}textarea{min-height:100px;resize:vertical}
+button{border:0;border-radius:12px;padding:12px 16px;font-weight:800;cursor:pointer;color:white;background:linear-gradient(100deg,var(--a),#596dff)}button:disabled{opacity:.5;cursor:wait}.secondary{background:#242b49;border:1px solid #41496d}.full{width:100%;margin-top:16px}
+.mode{display:flex;gap:8px}.mode button{flex:1}.mode .active{outline:2px solid #bba0ff}
+.note{color:var(--muted);font-size:12px;line-height:1.5}.status{margin-top:14px;color:#b8f4d4;font-size:13px;white-space:pre-wrap}
+.scene{border:1px solid var(--line);background:#0c1121;border-radius:14px;padding:14px;margin:12px 0}.scenehead{display:flex;justify-content:space-between;align-items:center;gap:10px}.scenehead strong{font-size:14px}.scenegrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.scene textarea{min-height:72px}.scene input{padding:9px}.scene small{color:var(--muted)}
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.actions{display:flex;gap:8px;flex-wrap:wrap}.hidden{display:none}.progress{height:8px;background:#242a43;border-radius:10px;overflow:hidden;margin-top:12px}.bar{height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--b));transition:width .3s}
+a{color:#9bdcff}.footer{color:#7f86a7;text-align:center;padding:30px;font-size:12px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}header{padding:16px 20px}.scenegrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="logo">✨ HINDI <span>TOON</span> AI STUDIO</div><div class="badge">FREE + PRO READY</div></header>
+<main>
+<section class="hero"><h1>Apni cartoon story ko video banao 🎬</h1><p>Hindi YouTube videos ke liye storyboard, scene editor aur MP4 renderer.</p></section>
+<div class="grid">
+<aside class="card">
+<h2>✍️ Naya video banao</h2>
+<label>Story ka topic</label><textarea id="topic" placeholder="Jaise: ek chhote bandar ki jadui himmat wali kahani..."></textarea>
+<label>Video duration</label><select id="duration"><option value="5">5 minutes</option><option value="3">3 minutes</option><option value="1">1 minute (test)</option></select>
+<label>Story category</label><select id="category"><option>Moral Story</option><option>Comedy</option><option>Kids Story</option><option>Adventure</option><option>Horror (family friendly)</option><option>Educational</option></select>
+<label>Cartoon style</label><select id="style"><option>3D Cartoon</option><option>2D Cartoon</option><option>Anime Cartoon</option><option>Storybook Illustration</option></select>
+<label>Generation mode</label><div class="mode"><button id="free" class="active" onclick="setMode('free')">FREE</button><button id="pro" class="secondary" onclick="setMode('pro')">PRO</button></div>
+<p class="note" id="modeNote">Free mode: uploaded images ya generated title cards par pan/zoom animation. Actual AI video API abhi connect nahi hai.</p>
+<button class="full" onclick="generate()">✨ Generate storyboard</button>
+<div class="status" id="status"></div>
+<div class="note">Tip: har scene mein apni cartoon image upload karoge to video zyada achha lagega. FFmpeg installed hona zaroori hai.</div>
+</aside>
+<section class="card">
+<div class="toprow"><h2>🎞️ Storyboard & Scene Editor</h2><div class="actions"><button class="secondary" onclick="addScene()">+ Scene</button><button onclick="renderVideo()" id="renderBtn">Render MP4 ↓</button></div></div>
+<div id="empty" class="note">Pehle left side se story topic likhkar “Generate storyboard” dabao. Scenes yahan dikhengi.</div>
+<div id="scenes"></div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div id="result" class="status"></div>
+</section>
+</div>
+</main>
+<div class="footer">HINDI TOON AI STUDIO · Local starter app · API keys server par hi rakhein</div>
+<script>
+let scenes=[], mode='free';
+function setMode(m){mode=m;document.getElementById('free').classList.toggle('active',m==='free');document.getElementById('pro').classList.toggle('active',m==='pro');document.getElementById('modeNote').textContent=m==='free'?'Free mode: uploaded images ya title cards par pan/zoom animation.':'Pro mode selected. Actual AI video generation ke liye backend provider API integration aur paid API key configure karni hogi.'}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function generate(){
+ const topic=document.getElementById('topic').value.trim();if(!topic){alert('Pehle story topic likho.');return}
+ statusText('Storyboard ban raha hai...');
+ try{let r=await fetch('/api/storyboard',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic,duration_minutes:+document.getElementById('duration').value,category:document.getElementById('category').value,style:document.getElementById('style').value})});let d=await r.json();if(!r.ok)throw Error(d.detail||'Error');scenes=d.scenes;draw();statusText(`${scenes.length} scenes ready. Dialogue aur visual prompts edit kar sakte ho.`)}
+ catch(e){statusText('Error: '+e.message)}
+}
+function statusText(t){document.getElementById('status').textContent=t}
+function draw(){
+ document.getElementById('empty').classList.toggle('hidden',scenes.length>0);
+ document.getElementById('scenes').innerHTML=scenes.map((s,i)=>`<div class="scene">
+ <div class="scenehead"><strong>${esc(s.title)}</strong><small>${i+1}/${scenes.length}</small></div>
+ <div class="scenegrid"><div><label>Duration (seconds)</label><input type="number" min="2" max="60" value="${s.duration}" onchange="scenes[${i}].duration=+this.value"></div>
+ <div><label>Cartoon image (optional)</label><input type="file" accept="image/png,image/jpeg,image/webp" onchange="upload(${i},this)"></div></div>
+ <label>Visual prompt</label><textarea onchange="scenes[${i}].visual_prompt=this.value">${esc(s.visual_prompt)}</textarea>
+ <label>Hindi dialogue / subtitle</label><textarea onchange="scenes[${i}].dialogue=this.value">${esc(s.dialogue)}</textarea>
+ ${s.image?`<small>Image attached ✓</small>`:''}
+ </div>`).join('');
+}
+async function upload(i,input){if(!input.files[0])return;let fd=new FormData();fd.append('file',input.files[0]);try{let r=await fetch('/api/upload/'+(i+1),{method:'POST',body:fd});let d=await r.json();if(!r.ok)throw Error(d.detail);scenes[i].image=d.url;draw()}catch(e){alert('Upload failed: '+e.message)}}
+function addScene(){scenes.push({id:scenes.length+1,title:'सीन '+(scenes.length+1),duration:10,visual_prompt:'Colorful cartoon scene',dialogue:'नैरेटर: कहानी आगे बढ़ती है।',image:null});draw()}
+async function renderVideo(){
+ if(!scenes.length){alert('Pehle storyboard generate karo.');return}
+ const btn=document.getElementById('renderBtn'),bar=document.getElementById('bar'),res=document.getElementById('result');btn.disabled=true;res.textContent='Video render ho raha hai... isme kuch waqt lag sakta hai.';bar.style.width='15%';
+ try{let r=await fetch('/api/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({scenes,mode})});bar.style.width='85%';let d=await r.json();if(!r.ok)throw Error(d.detail||'Render failed');bar.style.width='100%';res.innerHTML=esc(d.message)+'<br><a href="'+d.download_url+'">⬇ Download MP4</a>'}
+ catch(e){res.textContent='Render error: '+e.message;bar.style.width='0%'}
+ finally{btn.disabled=false}
+}
+fetch('/api/health').then(r=>r.json()).then(d=>{if(!d.ffmpeg)statusText('Setup required: FFmpeg install karke app restart karo.');}).catch(()=>{});
+</script>
+</body></html>
